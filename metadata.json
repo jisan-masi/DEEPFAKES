@@ -2,5 +2,7 @@
   "name": "TruthLens AI – Deepfake & Misinformation Awareness",
   "description": "An interactive educational dashboard for analyzing suspicious text and images with Gemini AI, simulating misinformation spread, exploring deepfake awareness, and testing media literacy.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

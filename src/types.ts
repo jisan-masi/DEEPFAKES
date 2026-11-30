@@ -1,6 +1,15 @@
-export type SectionId = 'dashboard' | 'analyze' | 'simulator' | 'awareness' | 'quiz';
+export type SectionId = 'dashboard' | 'analyze' | 'factcheck' | 'simulator';
 
 export type RiskLevel = 'Low' | 'Medium' | 'High';
+
+export type MediaKind = 'image' | 'audio' | 'video';
+
+export type FactVerdict = 'Supported' | 'Disputed' | 'Unverified' | 'Suspicious Link';
+
+export interface GroundingSource {
+  title: string;
+  uri: string;
+}
 
 export interface AnalysisResult {
   riskLevel: RiskLevel;
@@ -8,16 +17,63 @@ export interface AnalysisResult {
   suspiciousCharacteristics: string[];
   explanation: string;
   recommendedVerificationSteps: string[];
+  webFactCheck?: {
+    summary: string;
+    sources: GroundingSource[];
+  } | null;
+  isOfflineDemo?: boolean;
+}
+
+export interface LinkDiagnostic {
+  hostname: string;
+  isHttps: boolean;
+  isShortener: boolean;
+  isIpAddress: boolean;
+  hasSuspiciousSubdomains: boolean;
+  warnings: string[];
+}
+
+export interface FactCheckResult {
+  verdict: FactVerdict;
+  headline: string;
+  summary: string;
+  keyFindings: string[];
+  linkDiagnostic: LinkDiagnostic | null;
+  sources: GroundingSource[];
+  isOfflineDemo?: boolean;
+}
+
+export interface HistoryEntry {
+  id: string;
+  timestamp: number;
+  inputPreview: string;
+  mediaKind?: MediaKind;
+  result: AnalysisResult;
 }
 
 export interface SampleContentItem {
   id: string;
   title: string;
-  category: 'Text Claim' | 'Image + Caption' | 'Campus Rumor' | 'Verified Control';
+  category: 'Text Claim' | 'Image + Caption' | 'Phishing Notice' | 'Authentic Control';
   expectedCue: string;
   text: string;
   imageUrl?: string;
   imageMimeType?: 'image/jpeg' | 'image/png' | 'image/webp';
+}
+
+export interface FactCheckPreset {
+  id: string;
+  label: string;
+  url: string;
+  claim: string;
+}
+
+export interface SimulatorScenario {
+  id: 'viral-hoax' | 'bot-campaign' | 'pause-verify';
+  label: string;
+  description: string;
+  reachMultiplier: number;
+  pauseAtStage?: number;
 }
 
 export interface SimulatorStage {
@@ -37,22 +93,13 @@ export interface NetworkNode {
   id: string;
   label: string;
   role: 'origin' | 'amplifier' | 'cluster' | 'impact';
-  stageIndex: number; // 0: Create, 1: Amplify, 2: Believe, 3: Impact
-  x: number; // SVG viewBox 0..800
-  y: number; // SVG viewBox 0..420
+  stageIndex: number;
+  x: number;
+  y: number;
 }
 
 export interface NetworkEdge {
   from: string;
   to: string;
   stageIndex: number;
-}
-
-export interface QuizQuestion {
-  id: number;
-  topic: string;
-  question: string;
-  options: string[];
-  correctIndex: number;
-  explanation: string;
 }

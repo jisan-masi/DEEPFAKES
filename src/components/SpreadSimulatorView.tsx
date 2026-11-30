@@ -14,9 +14,10 @@ import {
 import {
   NETWORK_EDGES,
   NETWORK_NODES,
+  SIMULATOR_SCENARIOS,
   SIMULATOR_STAGES,
 } from '../data/projectData';
-import type { NetworkNode } from '../types';
+import type { NetworkNode, SimulatorScenario } from '../types';
 
 function getStageColorClasses(accent: 'blue' | 'purple' | 'amber' | 'rose') {
   switch (accent) {
@@ -66,21 +67,24 @@ function renderNodeIcon(role: NetworkNode['role'], isActive: boolean) {
 }
 
 export function SpreadSimulatorView() {
+  const [scenarioId, setScenarioId] = useState<SimulatorScenario['id']>('viral-hoax');
   const [activeStageIndex, setActiveStageIndex] = useState<number>(0);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [speedMultiplier, setSpeedMultiplier] = useState<1 | 1.5 | 2>(1);
   const [hasStarted, setHasStarted] = useState<boolean>(false);
 
+  const activeScenario =
+    SIMULATOR_SCENARIOS.find((s) => s.id === scenarioId) ?? SIMULATOR_SCENARIOS[0];
+  const maxAllowedStage = activeScenario.pauseAtStage ?? SIMULATOR_STAGES.length - 1;
   const currentStage = SIMULATOR_STAGES[activeStageIndex];
-  const stageVisual = getStageColorClasses(currentStage.accentColor);
 
   useEffect(() => {
     if (!isPlaying) return;
 
-    const intervalMs = Math.round(2400 / speedMultiplier);
+    const intervalMs = Math.round(2300 / speedMultiplier);
     const timer = window.setInterval(() => {
       setActiveStageIndex((prev) => {
-        if (prev >= SIMULATOR_STAGES.length - 1) {
+        if (prev >= maxAllowedStage) {
           setIsPlaying(false);
           return prev;
         }
@@ -89,7 +93,14 @@ export function SpreadSimulatorView() {
     }, intervalMs);
 
     return () => window.clearInterval(timer);
-  }, [isPlaying, speedMultiplier]);
+  }, [isPlaying, speedMultiplier, maxAllowedStage]);
+
+  const handleSelectScenario = (id: SimulatorScenario['id']) => {
+    setScenarioId(id);
+    setIsPlaying(false);
+    setHasStarted(false);
+    setActiveStageIndex(0);
+  };
 
   const handleStartOrToggle = () => {
     setHasStarted(true);
@@ -98,7 +109,7 @@ export function SpreadSimulatorView() {
       return;
     }
 
-    if (activeStageIndex >= SIMULATOR_STAGES.length - 1) {
+    if (activeStageIndex >= maxAllowedStage) {
       setActiveStageIndex(0);
     }
     setIsPlaying(true);
@@ -113,7 +124,7 @@ export function SpreadSimulatorView() {
   const handleSelectStage = (index: number) => {
     setIsPlaying(false);
     setHasStarted(true);
-    setActiveStageIndex(index);
+    setActiveStageIndex(Math.min(index, maxAllowedStage));
   };
 
   const nodeMap = new Map(NETWORK_NODES.map((n) => [n.id, n]));
@@ -121,79 +132,118 @@ export function SpreadSimulatorView() {
     (n) => n.stageIndex <= (hasStarted ? activeStageIndex : 0),
   ).length;
 
+  const displayedReach = Math.round(
+    currentStage.illustrativeReach * activeScenario.reachMultiplier,
+  );
+  const displayedShares = Math.round(
+    currentStage.illustrativeShares * activeScenario.reachMultiplier,
+  );
+
+  const isContainmentReached =
+    activeScenario.pauseAtStage !== undefined &&
+    hasStarted &&
+    activeStageIndex >= activeScenario.pauseAtStage;
+
   return (
     <div className="space-y-6">
-      {/* Control Header */}
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-800/90 bg-[#131C31] p-5">
-        <div className="space-y-1">
-          <h2 className="font-display text-lg font-semibold text-slate-100">
-            Four-Stage Misinformation Lifecycle
-          </h2>
-          <p className="text-xs text-slate-400 sm:text-sm">
-            Demonstrating how false claims propagate across social networks
-          </p>
+      {/* Controls & Scenario Switcher */}
+      <section className="space-y-4 rounded-2xl border border-slate-800/90 bg-[#131C31] p-5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h2 className="font-display text-lg font-semibold text-slate-100">
+              Misinformation Virality &amp; Intervention Simulator
+            </h2>
+            <p className="text-xs text-slate-400 sm:text-sm">
+              Compare unverified viral spread against bot amplification and pause-and-verify interventions
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={handleStartOrToggle}
+              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400 whitespace-nowrap"
+            >
+              {isPlaying ? (
+                <>
+                  <Pause className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Pause</span>
+                </>
+              ) : (
+                <>
+                  <Play className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>
+                    {hasStarted && activeStageIndex >= maxAllowedStage
+                      ? 'Replay Simulation'
+                      : hasStarted
+                        ? 'Resume'
+                        : 'Start Simulation'}
+                  </span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleReset}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/70 px-3.5 py-2 text-sm font-medium text-slate-200 transition-colors duration-150 hover:bg-slate-800 whitespace-nowrap"
+            >
+              <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Reset</span>
+            </button>
+
+            <div
+              className="flex items-center gap-1 rounded-lg border border-slate-800 bg-[#0B1120] p-1"
+              role="group"
+              aria-label="Simulation speed"
+            >
+              {([1, 1.5, 2] as const).map((speed) => (
+                <button
+                  key={speed}
+                  type="button"
+                  onClick={() => setSpeedMultiplier(speed)}
+                  className={`rounded-md px-2.5 py-1 font-mono text-xs tabular-nums transition-colors ${
+                    speedMultiplier === speed
+                      ? 'bg-purple-600 text-white'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  {speed}x
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={handleStartOrToggle}
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400 whitespace-nowrap"
-          >
-            {isPlaying ? (
-              <>
-                <Pause className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Pause Simulation</span>
-              </>
-            ) : (
-              <>
-                <Play className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>
-                  {hasStarted && activeStageIndex === SIMULATOR_STAGES.length - 1
-                    ? 'Replay Simulation'
-                    : hasStarted
-                      ? 'Resume Simulation'
-                      : 'Start Simulation'}
-                </span>
-              </>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleReset}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/70 px-3.5 py-2 text-sm font-medium text-slate-200 transition-colors duration-150 hover:bg-slate-800 whitespace-nowrap"
-          >
-            <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Reset</span>
-          </button>
-
-          <div
-            className="flex items-center gap-1 rounded-lg border border-slate-800 bg-[#0B1120] p-1"
-            role="group"
-            aria-label="Simulation speed"
-          >
-            {([1, 1.5, 2] as const).map((speed) => (
+        {/* Scenario Presets */}
+        <div className="grid grid-cols-1 gap-3 border-t border-slate-800/80 pt-4 md:grid-cols-3">
+          {SIMULATOR_SCENARIOS.map((scenario) => {
+            const selected = scenario.id === scenarioId;
+            return (
               <button
-                key={speed}
+                key={scenario.id}
                 type="button"
-                onClick={() => setSpeedMultiplier(speed)}
-                className={`rounded-md px-2.5 py-1 font-mono text-xs tabular-nums transition-colors ${
-                  speedMultiplier === speed
-                    ? 'bg-purple-600 text-white'
-                    : 'text-slate-400 hover:text-slate-200'
+                onClick={() => handleSelectScenario(scenario.id)}
+                className={`rounded-xl border p-3.5 text-left transition-colors ${
+                  selected
+                    ? 'border-purple-500/60 bg-purple-500/10 text-slate-100'
+                    : 'border-slate-800 bg-[#0E1629] text-slate-300 hover:border-slate-700'
                 }`}
               >
-                {speed}x
+                <p className="text-sm font-semibold text-slate-100">{scenario.label}</p>
+                <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                  {scenario.description}
+                </p>
               </button>
-            ))}
-          </div>
+            );
+          })}
         </div>
       </section>
 
       {/* 4 Stage Stepper Rail */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {SIMULATOR_STAGES.map((stage, index) => {
+          const isBlocked = index > maxAllowedStage;
           const isCurrent = index === activeStageIndex;
           const isReached = hasStarted ? index <= activeStageIndex : index === 0;
           const colors = getStageColorClasses(stage.accentColor);
@@ -202,8 +252,9 @@ export function SpreadSimulatorView() {
             <button
               key={stage.id}
               type="button"
+              disabled={isBlocked}
               onClick={() => handleSelectStage(index)}
-              className={`rounded-xl border p-4 text-left transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 ${
+              className={`rounded-xl border p-4 text-left transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:cursor-not-allowed disabled:opacity-45 ${
                 isCurrent
                   ? colors.ring
                   : isReached
@@ -216,7 +267,13 @@ export function SpreadSimulatorView() {
                   Stage {stage.stepNumber}
                 </span>
                 <span className="text-xs font-medium">
-                  {isCurrent ? 'Active' : isReached ? 'Reached' : 'Pending'}
+                  {isBlocked
+                    ? 'Contained'
+                    : isCurrent
+                      ? 'Active'
+                      : isReached
+                        ? 'Reached'
+                        : 'Pending'}
                 </span>
               </div>
               <p className="mt-1.5 font-display text-base font-semibold text-slate-100">
@@ -228,9 +285,8 @@ export function SpreadSimulatorView() {
         })}
       </div>
 
-      {/* Main Simulation Canvas + Stage Explanation */}
+      {/* Main Simulation Canvas + Stage Details */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        {/* Network Visualization */}
         <section className="rounded-2xl border border-slate-800/90 bg-[#131C31] p-5 xl:col-span-8">
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400">
@@ -264,7 +320,6 @@ export function SpreadSimulatorView() {
               role="img"
               aria-label={`Network spread diagram at stage ${currentStage.title}`}
             >
-              {/* Subtle Stage Column Guides */}
               {[90, 235, 425, 645].map((cx, i) => (
                 <text
                   key={SIMULATOR_STAGES[i].id}
@@ -280,7 +335,6 @@ export function SpreadSimulatorView() {
                 </text>
               ))}
 
-              {/* Network Connection Edges */}
               {NETWORK_EDGES.map((edge) => {
                 const fromNode = nodeMap.get(edge.from);
                 const toNode = nodeMap.get(edge.to);
@@ -319,7 +373,6 @@ export function SpreadSimulatorView() {
                 );
               })}
 
-              {/* Connected User Nodes */}
               {NETWORK_NODES.map((node) => {
                 const currentReachedStage = hasStarted ? activeStageIndex : 0;
                 const isActive = node.stageIndex <= currentReachedStage;
@@ -395,7 +448,6 @@ export function SpreadSimulatorView() {
           </div>
         </section>
 
-        {/* Stage Explanation & Illustrative Metrics */}
         <aside className="flex flex-col justify-between rounded-2xl border border-slate-800/90 bg-[#131C31] p-6 xl:col-span-4">
           <div className="space-y-5">
             <div>
@@ -407,44 +459,53 @@ export function SpreadSimulatorView() {
               </h3>
             </div>
 
-            <p className="text-sm leading-relaxed text-slate-300">
-              {currentStage.description}
-            </p>
+            {isContainmentReached ? (
+              <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm text-emerald-200">
+                <p className="font-semibold text-emerald-100">
+                  Spread Contained Before Mainstream Belief
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-emerald-200/90">
+                  When readers pause and verify sources early, peer trust transfer and offline harm are sharply reduced.
+                </p>
+              </div>
+            ) : (
+              <p className="text-sm leading-relaxed text-slate-300">
+                {currentStage.description}
+              </p>
+            )}
 
             <div className="border-t border-slate-800/80 pt-4">
               <p className="text-xs font-semibold text-slate-200">
-                Why it happens
+                Mechanism
               </p>
               <p className="mt-1.5 text-sm leading-relaxed text-slate-400">
                 {currentStage.mechanism}
               </p>
             </div>
 
-            {/* Illustrative Metrics */}
             <div className="space-y-3 border-t border-slate-800/80 pt-4">
               <div className="flex items-center gap-2 text-xs font-medium text-amber-300">
                 <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>Illustrative Numbers Only (Simulated)</span>
+                <span>Illustrative Simulation Figures</span>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-xl border border-slate-800 bg-[#0B1120] p-3.5">
                   <p className="text-xs text-slate-400">Illustrative Reach</p>
                   <p className="mt-1 font-mono text-lg font-semibold text-slate-100 tabular-nums">
-                    {currentStage.illustrativeReach.toLocaleString()}
+                    {displayedReach.toLocaleString()}
                   </p>
                 </div>
                 <div className="rounded-xl border border-slate-800 bg-[#0B1120] p-3.5">
                   <p className="text-xs text-slate-400">Illustrative Shares</p>
                   <p className="mt-1 font-mono text-lg font-semibold text-slate-100 tabular-nums">
-                    {currentStage.illustrativeShares.toLocaleString()}
+                    {displayedShares.toLocaleString()}
                   </p>
                 </div>
               </div>
 
               <p className="text-xs text-slate-400">
-                Spread pattern: <span className="text-slate-200">{currentStage.illustrativeBeliefRateLabel}</span>.
-                Values above are illustrative teaching figures—not live social media data.
+                Values above are illustrative estimates for comparison across scenarios—not live social telemetry.
               </p>
             </div>
           </div>
@@ -462,11 +523,9 @@ export function SpreadSimulatorView() {
 
             <button
               type="button"
-              disabled={activeStageIndex === SIMULATOR_STAGES.length - 1}
+              disabled={activeStageIndex >= maxAllowedStage}
               onClick={() =>
-                handleSelectStage(
-                  Math.min(SIMULATOR_STAGES.length - 1, activeStageIndex + 1),
-                )
+                handleSelectStage(Math.min(maxAllowedStage, activeStageIndex + 1))
               }
               className="inline-flex items-center gap-1.5 rounded-lg bg-purple-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-purple-500 disabled:cursor-not-allowed disabled:opacity-40 whitespace-nowrap"
             >

@@ -1,13 +1,15 @@
+import { useState } from 'react';
 import {
-  BookOpen,
-  CheckSquare,
   LayoutDashboard,
   Network,
   ScanSearch,
+  SearchCheck,
   ShieldCheck,
   X,
 } from 'lucide-react';
 import type { SectionId } from '../types';
+
+const APP_ICON_URL = '/src/assets/images/truthlens_app_icon_1796051607157.jpg';
 
 interface SidebarProps {
   activeSection: SectionId;
@@ -27,32 +29,26 @@ const NAV_ITEMS: NavItem[] = [
   {
     id: 'dashboard',
     label: 'Dashboard',
-    subtitle: 'Project overview',
+    subtitle: 'Quick verify & hub',
     icon: LayoutDashboard,
   },
   {
     id: 'analyze',
     label: 'Content Analysis',
-    subtitle: 'Text & image check',
+    subtitle: 'Media, text & forensics',
     icon: ScanSearch,
+  },
+  {
+    id: 'factcheck',
+    label: 'Link & Fact Checker',
+    subtitle: 'URLs & live web sources',
+    icon: SearchCheck,
   },
   {
     id: 'simulator',
     label: 'Spread Simulator',
-    subtitle: '4-stage network flow',
+    subtitle: '4-stage virality model',
     icon: Network,
-  },
-  {
-    id: 'awareness',
-    label: 'Awareness',
-    subtitle: 'Deepfakes & defense',
-    icon: BookOpen,
-  },
-  {
-    id: 'quiz',
-    label: 'Quiz',
-    subtitle: '5-question check',
-    icon: CheckSquare,
   },
 ];
 
@@ -62,6 +58,8 @@ export function Sidebar({
   mobileOpen,
   onCloseMobile,
 }: SidebarProps) {
+  const [iconError, setIconError] = useState(false);
+
   const handleSelect = (id: SectionId) => {
     onSelectSection(id);
     onCloseMobile();
@@ -89,9 +87,19 @@ export function Sidebar({
             onClick={() => handleSelect('dashboard')}
             className="flex items-center gap-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
           >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-600/15 text-blue-400 ring-1 ring-blue-500/30">
-              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-            </span>
+            {!iconError ? (
+              <img
+                src={APP_ICON_URL}
+                alt="TruthLens AI app icon"
+                referrerPolicy="no-referrer"
+                onError={() => setIconError(true)}
+                className="h-9 w-9 shrink-0 rounded-lg object-cover ring-1 ring-blue-500/30"
+              />
+            ) : (
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-600/15 text-blue-400 ring-1 ring-blue-500/30">
+                <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+              </span>
+            )}
             <span className="font-display text-base font-semibold tracking-tight text-slate-100 whitespace-nowrap">
               TruthLens AI
             </span>
@@ -109,7 +117,7 @@ export function Sidebar({
 
         <nav className="flex-1 space-y-1.5 px-3 py-5">
           <p className="px-3 pb-2 text-xs font-medium tracking-wide text-slate-400">
-            Workspace Modules
+            Verification Tools
           </p>
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
@@ -150,10 +158,10 @@ export function Sidebar({
 
         <div className="border-t border-slate-800/80 px-5 py-4">
           <p className="text-xs font-medium text-slate-300">
-            Engineering Awareness Project
+            Verification Notice
           </p>
           <p className="mt-1 text-xs leading-relaxed text-slate-400">
-            AI analysis assists critical reading and cannot guarantee authenticity.
+            AI inspection assists critical reading and cannot guarantee whether media is real or fake.
           </p>
         </div>
       </aside>

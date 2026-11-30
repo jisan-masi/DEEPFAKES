@@ -1,10 +1,9 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import {
   ArrowRight,
-  BookOpen,
-  CheckSquare,
   Network,
   ScanSearch,
+  SearchCheck,
   ShieldAlert,
 } from 'lucide-react';
 import { HERO_FORENSICS_IMAGE } from '../data/projectData';
@@ -12,6 +11,7 @@ import type { SectionId } from '../types';
 
 interface DashboardViewProps {
   onNavigate: (section: SectionId) => void;
+  onQuickInspectText: (text: string) => void;
 }
 
 interface ModuleCardConfig {
@@ -29,55 +29,58 @@ const MODULE_CARDS: ModuleCardConfig[] = [
   {
     id: 'analyze',
     number: '01',
-    title: 'Content Analysis',
+    title: 'Content Analysis & Forensics',
     description:
-      'Upload a suspicious image or paste a viral news claim. Gemini inspects linguistic red flags, visual inconsistencies, and suggests verification steps.',
-    meta: 'Text & Multimodal · Guided Risk Tiers',
-    actionLabel: 'Open Analyzer',
+      'Inspect photos, audio voice notes, video clips, or forwarded claims with Gemini multimodal analysis, pixel edge/noise maps, 3x zoom, and EXIF checks.',
+    meta: 'Image, Audio, Video & Text · Pixel Forensics',
+    actionLabel: 'Open Inspector',
     accent: 'blue',
     icon: ScanSearch,
   },
   {
-    id: 'simulator',
+    id: 'factcheck',
     number: '02',
+    title: 'Link & Fact Checker',
+    description:
+      'Check suspicious URLs for phishing or shortener red flags and cross-reference headlines against live public web reporting and cited sources.',
+    meta: 'Domain Health · Live Web Search Sources',
+    actionLabel: 'Check a Link',
+    accent: 'purple',
+    icon: SearchCheck,
+  },
+  {
+    id: 'simulator',
+    number: '03',
     title: 'Misinformation Simulator',
     description:
-      'Watch how a single fabricated claim travels from creation to algorithmic amplification, peer belief, and real-world impact across connected users.',
-    meta: '4 Interactive Stages · Illustrative Graph',
-    actionLabel: 'Launch Simulator',
-    accent: 'purple',
-    icon: Network,
-  },
-  {
-    id: 'awareness',
-    number: '03',
-    title: 'Awareness',
-    description:
-      'Explore six interactive learning modules covering deepfake types, misinformation vs. disinformation, multi-sector risks, and verification checklists.',
-    meta: '6 Core Topics · Interactive Checklists',
-    actionLabel: 'Explore Topics',
+      'Compare how unverified outrage posts, bot-amplified campaigns, and pause-before-sharing habits change spread across four network stages.',
+    meta: '3 Scenarios · Illustrative Network Graph',
+    actionLabel: 'Run Simulator',
     accent: 'blue',
-    icon: BookOpen,
-  },
-  {
-    id: 'quiz',
-    number: '04',
-    title: 'Quiz',
-    description:
-      'Test your ability to spot manipulated visuals, emotional framing, and viral traps across five multiple-choice questions with instant explanations.',
-    meta: '5 Questions · Instant Score Review',
-    actionLabel: 'Start Quiz',
-    accent: 'purple',
-    icon: CheckSquare,
+    icon: Network,
   },
 ];
 
-export function DashboardView({ onNavigate }: DashboardViewProps) {
+export function DashboardView({
+  onNavigate,
+  onQuickInspectText,
+}: DashboardViewProps) {
   const [heroImageError, setHeroImageError] = useState(false);
+  const [quickClaim, setQuickClaim] = useState('');
+
+  const handleQuickSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    const trimmed = quickClaim.trim();
+    if (trimmed) {
+      onQuickInspectText(trimmed);
+    } else {
+      onNavigate('analyze');
+    }
+  };
 
   return (
     <div className="space-y-8">
-      {/* Hero Introduction */}
+      {/* Hero & Instant Quick-Check Bar */}
       <section className="overflow-hidden rounded-2xl border border-slate-800/90 bg-[#131C31]">
         <div className="grid grid-cols-1 items-stretch lg:grid-cols-12">
           <div className="flex flex-col justify-between p-6 sm:p-8 lg:col-span-7">
@@ -88,41 +91,46 @@ export function DashboardView({ onNavigate }: DashboardViewProps) {
                   ·
                 </span>
                 <span className="text-slate-300">
-                  Deepfake &amp; Misinformation Awareness
+                  Deepfake &amp; Misinformation Verification
                 </span>
               </div>
 
               <h2 className="max-w-2xl font-display text-2xl font-bold tracking-tight text-slate-50 text-balance sm:text-3xl lg:text-4xl">
-                Investigate synthetic media and understand how false claims spread online.
+                Verify suspicious media, voice clips, links, and viral claims before you share.
               </h2>
 
               <p className="max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
-                Modern generative AI makes it effortless to fabricate realistic faces,
-                cloned voices, and misleading news stories. TruthLens AI helps students
-                and everyday readers inspect suspicious text or images, simulate viral
-                propagation, and practice verification habits before sharing.
+                Paste a forwarded headline or upload an image, audio note, or video clip
+                to inspect manipulation cues, check EXIF &amp; pixel artifacts, and verify
+                links against public web reporting.
               </p>
             </div>
 
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() => onNavigate('analyze')}
-                className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400 whitespace-nowrap"
-              >
-                <ScanSearch className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Analyze Content</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => onNavigate('simulator')}
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800/70 px-5 py-2.5 text-sm font-medium text-slate-100 transition-colors duration-150 hover:border-purple-500/50 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400 whitespace-nowrap"
-              >
-                <Network className="h-4 w-4 shrink-0 text-purple-400" aria-hidden="true" />
-                <span>Run Spread Simulator</span>
-              </button>
-            </div>
+            <form onSubmit={handleQuickSubmit} className="mt-6 space-y-3">
+              <label htmlFor="quick-verify-input" className="sr-only">
+                Paste a suspicious claim or headline to inspect
+              </label>
+              <div className="flex flex-col gap-2.5 sm:flex-row">
+                <input
+                  id="quick-verify-input"
+                  type="text"
+                  value={quickClaim}
+                  onChange={(e) => setQuickClaim(e.target.value)}
+                  placeholder="Paste a suspicious headline, claim, or WhatsApp forward..."
+                  className="min-w-0 flex-1 rounded-xl border border-slate-700/80 bg-[#0B1120] px-4 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-blue-500 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400 whitespace-nowrap"
+                >
+                  <ScanSearch className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{quickClaim.trim() ? 'Inspect Claim' : 'Upload Media'}</span>
+                </button>
+              </div>
+              <p className="text-xs text-slate-400">
+                Supports text claims plus JPG, PNG, WebP, MP3, WAV, MP4, and WebM files inside the Inspector.
+              </p>
+            </form>
           </div>
 
           <div className="relative min-h-[220px] border-t border-slate-800/80 bg-[#0B1120] lg:col-span-5 lg:border-t-0 lg:border-l">
@@ -148,31 +156,31 @@ export function DashboardView({ onNavigate }: DashboardViewProps) {
 
             <div className="absolute inset-x-0 bottom-0 p-5">
               <p className="text-xs font-medium text-slate-200">
-                First-Year Engineering Awareness Workbench
+                Multimodal Forensics &amp; Live Link Verification
               </p>
               <p className="mt-1 text-xs text-slate-400">
-                AI tools highlight patterns &amp; cues — human verification confirms facts.
+                AI highlights red flags and cues — independent source verification confirms truth.
               </p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Four Module Navigation Cards */}
+      {/* Three Functional Tools */}
       <section aria-labelledby="modules-heading" className="space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3
             id="modules-heading"
             className="font-display text-lg font-semibold tracking-tight text-slate-100 sm:text-xl"
           >
-            Interactive Modules
+            Verification Tools
           </h3>
           <p className="text-xs text-slate-400 sm:text-sm">
-            Select a module to begin your demonstration
+            Analyze media, verify links, and trace viral misinformation spread
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
           {MODULE_CARDS.map((card) => {
             const Icon = card.icon;
             const iconStyles =

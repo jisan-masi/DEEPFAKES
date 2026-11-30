@@ -9,24 +9,20 @@ interface TopBarProps {
 
 const SECTION_LABELS: Record<SectionId, { title: string; breadcrumb: string }> = {
   dashboard: {
-    title: 'Overview',
+    title: 'Verification Hub',
     breadcrumb: 'TruthLens AI / Dashboard',
   },
   analyze: {
-    title: 'AI Content Analysis',
+    title: 'Deepfake & Claim Inspector',
     breadcrumb: 'TruthLens AI / Content Analysis',
+  },
+  factcheck: {
+    title: 'Link & Fact Checker',
+    breadcrumb: 'TruthLens AI / Link & Fact Checker',
   },
   simulator: {
     title: 'Misinformation Spread Simulator',
     breadcrumb: 'TruthLens AI / Spread Simulator',
-  },
-  awareness: {
-    title: 'Deepfake & Media Literacy Guide',
-    breadcrumb: 'TruthLens AI / Awareness',
-  },
-  quiz: {
-    title: 'Media Literacy Quiz',
-    breadcrumb: 'TruthLens AI / Quiz',
   },
 };
 
@@ -64,7 +60,7 @@ export function TopBar({
           className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white transition-colors duration-150 hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400 whitespace-nowrap sm:text-sm"
         >
           <ScanSearch className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>Analyze Content</span>
+          <span>Inspect Content</span>
         </button>
       )}
     </header>

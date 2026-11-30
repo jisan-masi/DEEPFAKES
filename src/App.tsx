@@ -4,10 +4,9 @@
  */
 
 import { useState } from 'react';
-import { AwarenessView } from './components/AwarenessView';
 import { ContentAnalysisView } from './components/ContentAnalysisView';
 import { DashboardView } from './components/DashboardView';
-import { QuizView } from './components/QuizView';
+import { FactCheckView } from './components/FactCheckView';
 import { Sidebar } from './components/Sidebar';
 import { SpreadSimulatorView } from './components/SpreadSimulatorView';
 import { TopBar } from './components/TopBar';
@@ -16,9 +15,17 @@ import type { SectionId } from './types';
 export default function App() {
   const [activeSection, setActiveSection] = useState<SectionId>('dashboard');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [pendingQuickText, setPendingQuickText] = useState<string | null>(null);
+  const [offlineDemoMode, setOfflineDemoMode] = useState(false);
 
   const handleNavigate = (section: SectionId) => {
     setActiveSection(section);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleQuickInspectText = (text: string) => {
+    setPendingQuickText(text);
+    setActiveSection('analyze');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -40,12 +47,26 @@ export default function App() {
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
           {activeSection === 'dashboard' && (
-            <DashboardView onNavigate={handleNavigate} />
+            <DashboardView
+              onNavigate={handleNavigate}
+              onQuickInspectText={handleQuickInspectText}
+            />
           )}
-          {activeSection === 'analyze' && <ContentAnalysisView />}
+          {activeSection === 'analyze' && (
+            <ContentAnalysisView
+              pendingQuickText={pendingQuickText}
+              onConsumedQuickText={() => setPendingQuickText(null)}
+              offlineDemoMode={offlineDemoMode}
+              onToggleOfflineDemo={setOfflineDemoMode}
+            />
+          )}
+          {activeSection === 'factcheck' && (
+            <FactCheckView
+              offlineDemoMode={offlineDemoMode}
+              onToggleOfflineDemo={setOfflineDemoMode}
+            />
+          )}
           {activeSection === 'simulator' && <SpreadSimulatorView />}
-          {activeSection === 'awareness' && <AwarenessView />}
-          {activeSection === 'quiz' && <QuizView />}
         </main>
       </div>
     </div>
